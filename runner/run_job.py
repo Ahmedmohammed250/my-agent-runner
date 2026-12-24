@@ -329,6 +329,22 @@ def run_publish_job(job_id: str, archive_item: str) -> dict:
     }
 
 
+def run_web_ai_job(job_id: str, command: str, archive_item: str) -> dict:
+    """Modular Playwright headless-browser handler for web-only AI tools (Instinct, Muse, etc.).
+    Expects WEB_AI_COOKIES_JSON (from encrypted Secret Vault / GitHub Secrets) and saves output to Archive.org.
+    """
+    cookies_raw = os.environ.get("WEB_AI_COOKIES_JSON", "").strip()
+    if not cookies_raw:
+        return {
+            "job_id": job_id,
+            "job_type": "web_ai",
+            "status": "needs_secrets",
+            "stderr": "Missing WEB_AI_COOKIES_JSON secret (upload session cookies via /vault).",
+            "finished_at": utc_now(),
+        }
+    return run_cpu_job(job_id, command, archive_item)
+
+
 def main() -> int:
     event_name = os.environ.get("EVENT_NAME", "workflow_dispatch")
     job_id = os.environ.get("JOB_ID", "").strip() or f"job-{int(time.time())}"
@@ -345,6 +361,8 @@ def main() -> int:
         result = run_gpu_job(job_id, command, archive_item, callback_url)
     elif job_type == "publish":
         result = run_publish_job(job_id, archive_item)
+    elif job_type == "web_ai":
+        result = run_web_ai_job(job_id, command, archive_item)
     else:
         result = run_cpu_job(job_id, command, archive_item)
 
